@@ -2,13 +2,13 @@ package com.amazonaws.serverless.sample.spring;
 
 
 import com.amazonaws.serverless.exceptions.ContainerInitializationException;
+import com.amazonaws.serverless.proxy.internal.LambdaContainerHandler;
 import com.amazonaws.serverless.proxy.model.AwsProxyRequest;
 import com.amazonaws.serverless.proxy.model.AwsProxyResponse;
 import com.amazonaws.serverless.proxy.spring.SpringLambdaContainerHandler;
 import com.amazonaws.services.lambda.runtime.Context;
 import com.amazonaws.services.lambda.runtime.RequestStreamHandler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,7 +19,6 @@ import java.io.OutputStream;
 
 public class StreamLambdaHandler implements RequestStreamHandler {
     private SpringLambdaContainerHandler<AwsProxyRequest, AwsProxyResponse> handler;
-    private static ObjectMapper mapper = new ObjectMapper();
     private Logger log = LoggerFactory.getLogger(StreamLambdaHandler.class);
 
     @Override
@@ -35,11 +34,11 @@ public class StreamLambdaHandler implements RequestStreamHandler {
             }
         }
 
-        AwsProxyRequest request = mapper.readValue(inputStream, AwsProxyRequest.class);
+        AwsProxyRequest request = LambdaContainerHandler.getObjectMapper().readValue(inputStream, AwsProxyRequest.class);
 
         AwsProxyResponse resp = handler.proxy(request, context);
 
-        mapper.writeValue(outputStream, resp);
+        LambdaContainerHandler.getObjectMapper().writeValue(outputStream, resp);
         // just in case it wasn't closed by the mapper
         outputStream.close();
     }
