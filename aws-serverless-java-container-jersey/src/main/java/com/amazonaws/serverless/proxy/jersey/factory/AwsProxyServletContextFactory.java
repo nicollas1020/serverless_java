@@ -14,8 +14,14 @@ package com.amazonaws.serverless.proxy.jersey.factory;
 
 
 import org.glassfish.hk2.api.Factory;
+import org.glassfish.jersey.server.ContainerRequest;
 
 import javax.servlet.ServletContext;
+import javax.servlet.http.HttpServletRequest;
+import javax.ws.rs.InternalServerErrorException;
+import javax.ws.rs.core.Context;
+
+import static com.amazonaws.serverless.proxy.jersey.JerseyHandlerFilter.JERSEY_SERVLET_REQUEST_PROPERTY;
 
 
 /**
@@ -37,9 +43,18 @@ import javax.servlet.ServletContext;
  * </pre>
  */
 public class AwsProxyServletContextFactory implements Factory<ServletContext> {
+    @Context ContainerRequest currentRequest;
+
     @Override
     public ServletContext provide() {
-        return AwsProxyServletRequestFactory.getRequest().getServletContext();
+        HttpServletRequest req = (HttpServletRequest)currentRequest.getProperty(JERSEY_SERVLET_REQUEST_PROPERTY);
+
+        if (req == null) {
+            throw new InternalServerErrorException("Could not find servlet request in context");
+        }
+
+        ServletContext ctx = req.getServletContext();
+        return ctx;
     }
 
 
